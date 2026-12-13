@@ -22,28 +22,74 @@ function json(res, obj, status = 200) {
 // ---------- optional: write a themed board with Claude ----------
 const genLog = new Map(); // ip -> last request time
 let genHour = { start: Date.now(), n: 0 };
-function genPrompt(theme) {
-  return `You are writing the clues for a TV-style quiz show game in the answer-and-question format (the host reads a clue; contestants reply with the response).
-Overall show theme: "${theme.replace(/"/g, "'")}"
-Treat the theme LOOSELY: it is a mood and a starting point, not a strict rule. Categories should feel connected to the theme in spirit, through wordplay, associations, adjacent topics or broad interpretations, and the board should still have variety (mix of history, science, pop culture, language, geography and so on where it fits). Not every clue has to be strictly on theme. Give categories short, playful names (max 28 characters).
-Write 2 rounds, each with 6 categories of 5 clues, ordered from level 1 to level 5. Then one final-round clue.
-DIFFICULTY (players are a mix of smart 13-year-olds and adults; calibrate carefully):
+const API_URL = process.env.ANTHROPIC_API_URL || 'https://api.anthropic.com/v1/messages';
+const RULES = `DIFFICULTY (players are a mix of smart 13-year-olds and adults; calibrate carefully):
 - Level 1: easy but not trivial for a 13-year-old. Most 13-year-olds get it after a moment's thought. Never baby questions like "how many legs does a dog have".
 - Level 2: most 13-year-olds and nearly all adults get it.
 - Level 3: about half of the room gets it; an average adult knows it.
 - Level 4: harder; a well-read adult or a keen 13-year-old gets it.
 - Level 5: hard but not impossible. A sharp player can get it, often by reasoning from a hint in the clue. No obscure trivia, exact dates or long names nobody could guess.
-Round 2 uses the same scale, nudged a little harder at each level. The final clue is level 5: hard but fair, with a hint that rewards thinking.
 Write lively clues that give a helpful hook (a detail, wordplay or a "this…" pointer) rather than dry definitions. Keep content family-friendly.
-Rules: every fact must be accurate and unambiguous with a single clear correct response. Clues are statements (max 180 characters) and must not contain their own response. Every response must be phrased as a question, game-show style, with the right question word and article: "What is Japan?", "Who is Marie Curie?", "What are the Pyramids?", "What is a palindrome?". Keep responses short (max 8 words including the question words).
-Return ONLY JSON, no other text, in exactly this shape:
-{"r1":[{"n":"Category","q":[{"q":"clue","a":"response"}, ...5 items]}, ...6 categories],"r2":[...same...],"fin":{"cat":"Category","q":"clue","a":"response"}}`;
+Rules: every fact must be accurate and unambiguous with a single clear correct response. Clues are statements (max 160 characters) and must not contain their own response. Every response must be phrased as a question, game-show style, with the right question word and article: "What is Japan?", "Who is Marie Curie?", "What are the Pyramids?", "What is a palindrome?". Keep responses short (max 8 words including the question words).
+Return ONLY compact JSON, no other text and no markdown.`;
+function intro(theme) {
+  return `You are writing clues for a TV-style quiz show game in the answer-and-question format (the host reads a clue; contestants reply with the response, phrased as a question).
+Overall show theme: "${theme.replace(/"/g, "'")}"
+Treat the theme LOOSELY: it is a mood and a starting point, not a strict rule. Categories should feel connected to the theme in spirit, through wordplay, associations, adjacent topics or broad interpretations, and still have variety (history, science, pop culture, language, geography and so on where it fits). Not every clue has to be strictly on theme. Give categories short, playful names (max 28 characters).`;
 }
+function promptR1(theme) {
+  return `${intro(theme)}
+Write ROUND 1: 6 categories of 5 clues each, ordered level 1 to level 5. Lean toward the lighter, more familiar side of the theme.
+${RULES}
+Shape: {"r1":[{"n":"Category","q":[{"q":"clue","a":"What is ...?"}, 5 items]}, 6 categories]}`;
+}
+function promptR2(theme) {
+  return `${intro(theme)}
+Write ROUND 2 (the harder round): 6 categories of 5 clues each, ordered level 1 to level 5, each level nudged a little harder than normal. Use different angles on the theme than an obvious first round would (deeper or more surprising connections). Then write one FINAL clue at level 5: hard but fair, with a hint that rewards thinking.
+${RULES}
+Shape: {"r2":[{"n":"Category","q":[{"q":"clue","a":"What is ...?"}, 5 items]}, 6 categories],"fin":{"cat":"Category","q":"clue","a":"What is ...?"}}`;
+}
+
+// Calls Claude with streaming, so we can report progress and never hang silently.
+async function callClaude(prompt, onText, signal) {
+  const r = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: MODEL, max_tokens: 8000, stream: true, messages: [{ role: 'user', content: prompt }] }),
+    signal,
+  });
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    throw new Error('Claude API error: ' + ((j.error && j.error.message) || ('status ' + r.status)));
+  }
+  const dec = new TextDecoder();
+  let buf = '', text = '';
+  for await (const chunk of r.body) {
+    buf += dec.decode(chunk, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim();
+      buf = buf.slice(i + 1);
+      if (!line.startsWith('data:')) continue;
+      let ev;
+      try { ev = JSON.parse(line.slice(5)); } catch (e) { continue; }
+      if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') { text += ev.delta.text; onText(text); }
+      else if (ev.type === 'error') throw new Error('Claude API error: ' + ((ev.error && ev.error.message) || 'unknown'));
+    }
+  }
+  return text;
+}
+function extractJSON(t) {
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b < a) return null;
+  try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { return null; }
+}
+
 async function generate(req, res) {
   if (!API_KEY) return json(res, { error: 'Theme boards are turned off on this server (no API key set).' }, 400);
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   const now = Date.now();
-  if (now - (genLog.get(ip) || 0) < 20000) return json(res, { error: 'Please wait a few seconds before writing another board.' }, 429);
+  if (now - (genLog.get(ip) || 0) < 15000) return json(res, { error: 'Please wait a few seconds before writing another board.' }, 429);
   if (now - genHour.start > 3600000) genHour = { start: now, n: 0 };
   if (genHour.n >= 30) return json(res, { error: 'Too many boards written this hour. Try again later.' }, 429);
   let body = '';
@@ -52,18 +98,38 @@ async function generate(req, res) {
   try { theme = String(JSON.parse(body).theme || '').trim().slice(0, 120); } catch (e) {}
   if (!theme) return json(res, { error: 'Type a theme first.' }, 400);
   genLog.set(ip, now); genHour.n++;
+
+  // Stream progress lines to the browser: {"n":23} ... then {"text":"..."} or {"error":"..."}
+  res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
+  const send = o => { try { res.write(JSON.stringify(o) + '\n'); } catch (e) {} };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 150000);
+  req.on('close', () => { if (!res.writableEnded) ctrl.abort(); });
+  const parts = ['', ''];
+  let last = -1;
+  const progress = () => {
+    const n = (parts.join('').match(/"a"\s*:/g) || []).length;
+    if (n !== last) { last = n; send({ n: Math.min(n, 61) }); }
+  };
+  const keepAlive = setInterval(() => send({ ping: 1 }), 10000);
+  send({ n: 0 });
+  console.log(`[generate] theme="${theme}" model=${MODEL}`);
+  const t0 = Date.now();
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 12000, messages: [{ role: 'user', content: genPrompt(theme) }] }),
-    });
-    const j = await r.json();
-    if (!r.ok) return json(res, { error: 'Claude API error: ' + ((j.error && j.error.message) || r.status) }, 502);
-    const text = (j.content || []).map(c => c.text || '').join('');
-    json(res, { text });
+    const [a, b] = await Promise.all([
+      callClaude(promptR1(theme), t => { parts[0] = t; progress(); }, ctrl.signal),
+      callClaude(promptR2(theme), t => { parts[1] = t; progress(); }, ctrl.signal),
+    ]);
+    const A = extractJSON(a), B = extractJSON(b);
+    if (!A || !B || !A.r1 || !B.r2 || !B.fin) throw new Error('The board came back incomplete. Try again.');
+    console.log(`[generate] done in ${Math.round((Date.now() - t0) / 1000)}s`);
+    send({ text: JSON.stringify({ r1: A.r1, r2: B.r2, fin: B.fin }) });
   } catch (e) {
-    json(res, { error: "Couldn't reach the Claude API." }, 502);
+    const msg = e.name === 'AbortError' ? 'Writing the board took too long. Try again.' : (e.message || 'Something went wrong.');
+    console.error('[generate] failed:', msg);
+    send({ error: msg });
+  } finally {
+    clearTimeout(timer); clearInterval(keepAlive); res.end();
   }
 }
 

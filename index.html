@@ -540,23 +540,28 @@ function parseGame(t){const s=t.indexOf('{'),e=t.lastIndexOf('}');if(s<0||e<s)re
   const fix=r=>r.map(c=>({n:String(c.n||'Category').slice(0,40),q:c.q.slice(0,5).map(x=>({q:String(x.q||'').slice(0,400),a:String(x.a||'').slice(0,120)}))}));
   const out={r1:fix(G.r1),r2:fix(G.r2),fin:{cat:String(G.fin.cat||'Final').slice(0,60),q:String(G.fin.q||'').slice(0,400),a:String(G.fin.a||'').slice(0,120)}};
   return validGame(out)?out:null}catch(e){return null}}
-async function genBoard(theme,onP){let n=0;const iv=setInterval(()=>onP&&onP(++n),1000);
-  try{const r=await fetch('/api/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({theme})});
-    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Couldn\'t write the board.');
-    const G=parseGame(j.text||'');if(!G)throw new Error('The board came back incomplete. Try again.');return G}
-  catch(e){throw new Error(e.message&&!/fetch/i.test(e.message)?e.message:'Couldn\'t reach the server.')}
-  finally{clearInterval(iv)}}
+async function genBoard(theme,onP){const ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),180000);
+  try{const r=await fetch('/api/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({theme}),signal:ctrl.signal});
+    if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||'Couldn\'t write the board.')}
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='',txt='';
+    for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+      while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+1);let m;try{m=JSON.parse(line)}catch(e){continue}
+        if(m.error)throw new Error(m.error);if(typeof m.n==='number'&&onP)onP(m.n);if(typeof m.text==='string')txt=m.text}}
+    const G=parseGame(txt);if(!G)throw new Error('The board came back incomplete. Try again.');return G}
+  catch(e){if(e.name==='AbortError')throw new Error('Writing the board took too long. Try again.');
+    throw new Error(e.message&&!/fetch|network|load failed/i.test(e.message)?e.message:'Lost the connection while writing. Keep this page open and try again.')}
+  finally{clearTimeout(to)}}
 let genBusy=false;
 async function hostWithTheme(){const th=$('#hTheme').value.trim();
   if(!th){startHost(false);return}
   if(!GEN){const st=$('#hGen');st.hidden=false;st.textContent=NOKEY+' Or clear the theme to play the built-in board.';return}
-  if(genBusy)return;genBusy=true;audio();const st=$('#hGen'),b=$('#bHost');st.hidden=false;b.disabled=true;st.textContent='Writing your board…';
-  try{const G=await genBoard(th,n=>{st.textContent=`Writing your board… ${n}s (usually under a minute)`});G.theme=th;LS.set('cb-game',G);st.hidden=true;startHost(false)}
+  if(genBusy)return;genBusy=true;audio();wake();const st=$('#hGen'),b=$('#bHost');st.hidden=false;b.disabled=true;st.textContent='Writing your board…';
+  try{const G=await genBoard(th,n=>{st.textContent=`Writing your board… ${n} of 61 clues (keep this screen open)`});G.theme=th;LS.set('cb-game',G);st.hidden=true;startHost(false)}
   catch(e){st.textContent=e.message+' Clear the theme to start with the current clues.'}
   finally{genBusy=false;b.disabled=false}}
 $('#edGen').onclick=async()=>{const th=$('#edTheme').value.trim();if(!GEN){alertEd(NOKEY);return}if(!th||genBusy){alertEd('Type a theme first.');return}
   genBusy=true;const b=$('#edGen');b.disabled=true;b.textContent='Writing…';
-  try{const G=await genBoard(th,n=>{b.textContent=`Writing… ${n}s`});G.theme=th;applyGame(G);openEditor();$('#edTheme').value=th}
+  try{const G=await genBoard(th,n=>{b.textContent=`Writing… ${n}/61`});G.theme=th;applyGame(G);openEditor();$('#edTheme').value=th}
   catch(e){alertEd(e.message)}finally{genBusy=false;b.disabled=false;b.textContent='Write board from theme'}};
 function alertEd(m){const d=$('#edgen');let p=d.querySelector('p');if(!p){p=document.createElement('p');p.className='status';p.style.cssText='margin:0;flex:1 1 100%';d.appendChild(p)}p.textContent=m}
 

@@ -26,8 +26,16 @@ function genPrompt(theme) {
   return `You are writing the clues for a TV-style quiz show game in the answer-and-question format (the host reads a clue; contestants reply with the response).
 Overall show theme: "${theme.replace(/"/g, "'")}"
 Treat the theme LOOSELY: it is a mood and a starting point, not a strict rule. Categories should feel connected to the theme in spirit, through wordplay, associations, adjacent topics or broad interpretations, and the board should still have variety (mix of history, science, pop culture, language, geography and so on where it fits). Not every clue has to be strictly on theme. Give categories short, playful names (max 28 characters).
-Write 2 rounds, each with 6 categories of 5 clues ordered easiest to hardest. Round 2 is harder than round 1. Then one final-round clue that is tough but fair.
-Rules: every fact must be accurate and unambiguous with a single clear correct response. Clues are statements (max 180 characters) and must not contain their own response. Responses are short (max 6 words), with no "What is".
+Write 2 rounds, each with 6 categories of 5 clues, ordered from level 1 to level 5. Then one final-round clue.
+DIFFICULTY (players are a mix of smart 13-year-olds and adults; calibrate carefully):
+- Level 1: easy but not trivial for a 13-year-old. Most 13-year-olds get it after a moment's thought. Never baby questions like "how many legs does a dog have".
+- Level 2: most 13-year-olds and nearly all adults get it.
+- Level 3: about half of the room gets it; an average adult knows it.
+- Level 4: harder; a well-read adult or a keen 13-year-old gets it.
+- Level 5: hard but not impossible. A sharp player can get it, often by reasoning from a hint in the clue. No obscure trivia, exact dates or long names nobody could guess.
+Round 2 uses the same scale, nudged a little harder at each level. The final clue is level 5: hard but fair, with a hint that rewards thinking.
+Write lively clues that give a helpful hook (a detail, wordplay or a "this…" pointer) rather than dry definitions. Keep content family-friendly.
+Rules: every fact must be accurate and unambiguous with a single clear correct response. Clues are statements (max 180 characters) and must not contain their own response. Every response must be phrased as a question, game-show style, with the right question word and article: "What is Japan?", "Who is Marie Curie?", "What are the Pyramids?", "What is a palindrome?". Keep responses short (max 8 words including the question words).
 Return ONLY JSON, no other text, in exactly this shape:
 {"r1":[{"n":"Category","q":[{"q":"clue","a":"response"}, ...5 items]}, ...6 categories],"r2":[...same...],"fin":{"cat":"Category","q":"clue","a":"response"}}`;
 }

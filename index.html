@@ -39,7 +39,7 @@ input,select,textarea{background:#0b1255;border:1px solid var(--line);border-rad
 <section id="home" class="view">
   <div class="hero">
     <h1>Clue Board</h1>
-    <div class="mini" aria-hidden="true"><span>$200</span><span>$200</span><span>$200</span><span>$200</span><span>$200</span><span>$200</span><span>$400</span><span>$400</span><span>$400</span><span>$400</span><span>$400</span><span>$400</span></div>
+    <div class="mini" aria-hidden="true"><span>$100</span><span>$100</span><span>$100</span><span>$100</span><span>$100</span><span>$100</span><span>$200</span><span>$200</span><span>$200</span><span>$200</span><span>$200</span><span>$200</span></div>
     <p class="mut" style="margin:0;max-width:560px">The quiz-show game where the clue comes first. One host, a board of 30 clues, and buzzers on everyone's phone.</p>
   </div>
   <div class="cards">
@@ -225,30 +225,31 @@ kbd{font:12px Inter,sans-serif;background:rgba(0,0,0,.35);border-radius:4px;padd
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const V={1:[200,400,600,800,1000],2:[400,800,1200,1600,2000]};
+const V={1:[100,200,300,400,500],2:[200,400,600,800,1000]};
 const money=n=>(n<0?'−$':'$')+Math.abs(Math.round(n)||0).toLocaleString('en-US');
 const clone=o=>JSON.parse(JSON.stringify(o));
 const num=(x,d=0)=>Number.isFinite(+x)?+x:d;
 
 /* ---------- sample game (original clues) ---------- */
 const S1=[
- ['Planet Earth',[['The largest ocean on Earth','Pacific Ocean'],['The longest river in South America','Amazon'],['Mount Everest sits on the border between Nepal and this country','China'],['The largest hot desert in the world covers much of North Africa','Sahara'],['Counting its overseas territories, this country spans the most time zones','France']]],
- ['Kitchen Science',[['At sea level, water boils at this many degrees Celsius','100'],['Baker\'s yeast belongs to this kingdom of living things','Fungi'],['This gas, released by yeast, makes bread dough rise','Carbon dioxide'],['Sodium chloride is better known by this kitchen name','Table salt'],['This browning reaction between sugars and amino acids is named for a French chemist','Maillard reaction']]],
- ['Animal Kingdom',[['The largest animal known to have ever lived','Blue whale'],['A group of crows is known by this ominous name','A murder'],['This flightless bird is the fastest runner on two legs','Ostrich'],['An octopus has this many hearts','Three'],['The only mammals capable of true powered flight','Bats']]],
- ['Word Play',[['A word that reads the same backward and forward, like "level"','Palindrome'],['The opposite of a synonym','Antonym'],['"Laser" and "scuba" are words of this type, formed from initials','Acronym'],['This punctuation mark takes its name from a Greek word meaning "turned away"','Apostrophe'],['A sentence that uses every letter of the alphabet','Pangram']]],
- ['History',[['The only one of the Seven Wonders of the Ancient World still standing','Great Pyramid of Giza'],['This barrier dividing a German city fell in 1989','Berlin Wall'],['In 1969 he became the first person to walk on the Moon','Neil Armstrong'],['The Magna Carta was sealed in 1215, in this century','13th century'],['This South American empire was ruled from the city of Cusco','Inca Empire']]],
- ['By the Numbers',[['The number of sides on a hexagon','6'],['The number of minutes in one full day','1,440'],['The only even prime number','2'],['The number of squares on a chessboard','64'],['The Roman numerals MCM stand for this number','1900']]]
+ ['Around the World',[['This country\'s flag is a red circle on a white background','What is Japan?'],['Most of the Amazon rainforest lies inside this country','What is Brazil?'],['This Italian city is built on more than 100 small islands linked by canals and bridges','What is Venice?'],['Mount Kilimanjaro, Africa\'s tallest mountain, is in this country','What is Tanzania?'],['This small country is completely surrounded by South Africa','What is Lesotho?']]],
+ ['Science Lab',[['Plants take in this gas from the air and give off oxygen','What is carbon dioxide?'],['This planet is famous for its wide, bright rings','What is Saturn?'],['The center of an atom, where protons and neutrons live, is called this','What is the nucleus?'],['It is the only metal that is a liquid at room temperature','What is Mercury?'],['Diamonds and pencil graphite are both made entirely of this element','What is Carbon?']]],
+ ['Animal Planet',[['This black-and-white bear spends most of its day eating bamboo','What is the giant panda?'],['A baby kangaroo is called this','What is a joey?'],['Unlike most fish, this ocean predator has a skeleton made of cartilage instead of bone','What is a shark?'],['This is the only continent where no ants live naturally','What is Antarctica?'],['The axolotl, which can regrow lost legs, is a kind of this amphibian','What is a salamander?']]],
+ ['Word Nerds',[['Words like "flower" and "flour" that sound the same but mean different things','What are homophones?'],['A word that reads the same backward and forward, like "racecar"','What is a palindrome?'],['"Scuba" and "NASA" are this kind of word, made from first letters','What is an acronym?'],['The word "alphabet" comes from the first two letters of this language\'s alphabet','What is Greek?'],['A sentence that uses every letter of the alphabet at least once','What is a pangram?']]],
+ ['History Mystery',[['Ancient Egyptians built these giant stone tombs for their pharaohs','What are the Pyramids?'],['This "unsinkable" ship sank on its first voyage in 1912','What is the Titanic?'],['In 1969 he became the first person to walk on the Moon','Who is Neil Armstrong?'],['This French general crowned himself emperor in 1804','Who is Napoleon Bonaparte?'],['This Roman city was buried in ash when Mount Vesuvius erupted in 79 AD','What is Pompeii?']]],
+ ['Number Crunch',[['The number of days in a leap year','What is 366?'],['The number of degrees in a right angle','What is 90?'],['The Roman numeral L stands for this number','What is 50?'],['The number of squares on a chessboard','What is 64?'],['The smallest prime number greater than 50','What is 53?']]]
 ];
 const S2=[
- ['Outer Space',[['This planet is nicknamed the Red Planet','Mars'],['The largest planet in our solar system','Jupiter'],['The name of the galaxy that contains our solar system','Milky Way'],['This planet spins on its side, tilted nearly 98 degrees','Uranus'],['The closest known star to the Sun','Proxima Centauri']]],
- ['World Capitals',[['Australia\'s capital city','Canberra'],['Canada\'s capital city','Ottawa'],['Kenya\'s capital city','Nairobi'],['Turkey\'s capital city, which is not Istanbul','Ankara'],['Kazakhstan\'s capital, renamed more than once since 1997','Astana']]],
- ['Inventions',[['Alexander Graham Bell patented this device in 1876','Telephone'],['Johannes Gutenberg brought this machine with movable type to Europe','Printing press'],['Tim Berners-Lee proposed this information system in 1989','World Wide Web'],['Wilhelm Röntgen discovered these rays in 1895','X-rays'],['Alessandro Volta\'s first electric battery was known by this name','Voltaic pile']]],
- ['The Human Body',[['The largest organ of the human body','Skin'],['An adult human skeleton typically has this many bones','206'],['The smallest bone in the body is found in this organ','The ear'],['This iron-rich protein in red blood cells carries oxygen','Hemoglobin'],['This pea-sized gland at the base of the brain is called the master gland','Pituitary gland']]],
- ['Art & Music',[['Leonardo da Vinci\'s famous portrait that hangs in the Louvre','Mona Lisa'],['The number of keys on a standard piano','88'],['This Dutch painter created The Starry Night','Vincent van Gogh'],['Picasso and Braque led this art movement built on geometric shapes','Cubism'],['This composer kept writing symphonies after losing his hearing','Ludwig van Beethoven']]],
- ['Sports',[['The number of players each team has on the field in soccer','11'],['The number of rings on the Olympic flag','5'],['The length of a marathon, to the nearest tenth of a mile','26.2 miles'],['Three strikes in a row in bowling earn this bird\'s name','Turkey'],['This racket sport is played with a shuttlecock','Badminton']]]
+ ['Space Race',[['This planet is nicknamed the Red Planet','What is Mars?'],['The largest planet in our solar system','What is Jupiter?'],['In 2006 this world was demoted to "dwarf planet"','What is Pluto?'],['This space telescope, launched in 2021, orbits about a million miles from Earth','What is the James Webb Space Telescope?'],['Even though it isn\'t closest to the Sun, this is the hottest planet','What is Venus?']]],
+ ['Capital Idea',[['The capital of Italy','What is Rome?'],['The capital of Egypt, which sits on the Nile','What is Cairo?'],['The capital of Canada','What is Ottawa?'],['Australia\'s capital, which is not Sydney','What is Canberra?'],['Turkey\'s capital, which is not Istanbul','What is Ankara?']]],
+ ['Inventors',[['Thomas Edison is famous for creating a long-lasting version of this','What is the light bulb?'],['Alexander Graham Bell patented this device in 1876','What is the telephone?'],['The Wright brothers made the first powered airplane flight in this U.S. state','What is North Carolina?'],['Johannes Gutenberg\'s invention, around 1440, made books far cheaper to produce','What is the printing press?'],['Tim Berners-Lee invented this in 1989 while working at CERN','What is the World Wide Web?']]],
+ ['Body of Knowledge',[['The largest organ of the human body','What is skin?'],['An adult has this many teeth, counting wisdom teeth','What is 32?'],['The longest bone in the body, found in the thigh','What is the femur?'],['Red blood cells get their color from this iron-rich protein','What is hemoglobin?'],['The smallest bone in the body is in this part of the body','What is the ear?']]],
+ ['Art & Music',[['Leonardo da Vinci painted this famous smiling woman','What is the Mona Lisa?'],['This Dutch artist painted The Starry Night','Who is Vincent van Gogh?'],['A standard piano has this many keys','What is 88?'],['This composer kept writing music after going deaf; his Ninth Symphony is world famous','Who is Ludwig van Beethoven?'],['Picasso and Braque started this art style built from geometric shapes','What is Cubism?']]],
+ ['Game On',[['The number of players a soccer team has on the field at once','What is 11?'],['This racket sport uses a shuttlecock','What is badminton?'],['In bowling, three strikes in a row is called this','What is a turkey?'],['In tennis, a score of zero is called this','What is love?'],['This country has won the most men\'s FIFA World Cups','What is Brazil?']]]
 ];
+const qf=a=>{a=String(a||'').trim();if(!a)return'';return/^(who|what|where|when|which|how)\b/i.test(a)||/\?$/.test(a)?a:'What is '+a+'?'};
 const ex=r=>r.map(([n,qs])=>({n,q:qs.map(([q,a])=>({q,a}))}));
-const DEF={r1:ex(S1),r2:ex(S2),fin:{cat:'Geography',q:'It is the only country with coastlines on both the Atlantic and Indian Oceans that lies entirely on the African mainland\'s southern tip','a':'South Africa'}};
+const DEF={r1:ex(S1),r2:ex(S2),fin:{cat:'Rivers',q:'This European river flows through or along the borders of 10 countries, more than any other river in the world','a':'What is the Danube?'}};
 function validGame(G){try{return['r1','r2'].every(k=>Array.isArray(G[k])&&G[k].length===6&&G[k].every(c=>typeof c.n==='string'&&Array.isArray(c.q)&&c.q.length===5&&c.q.every(x=>typeof x.q==='string'&&typeof x.a==='string')))&&G.fin&&typeof G.fin.q==='string'}catch(e){return false}}
 
 /* ---------- plumbing ---------- */
@@ -318,9 +319,9 @@ function pub(){
   const g={hs:H.hs,code:H.code,ph:H.ph,rd:H.rd,open:H.open,bz:H.bz,win:H.win,lk:H.lk,ctrl:H.ctrl,sc:Object.entries(H.roster).map(([p,o])=>[p,o.n,o.s])};
   const r=RD();
   if(r){g.cats=r.map(c=>c.n.slice(0,40));g.used=H.used[H.rd].join('')}
-  if(H.cur&&r){const c=r[H.cur.c],q=c.q[H.cur.r];g.cur={cat:c.n.slice(0,40),v:H.cur.v,dd:H.cur.dd?1:0,rev:H.cur.rev?1:0,dp:H.cur.dp||null};if(H.cur.rev)g.cur.q=q.q.slice(0,500);if(H.ans)g.cur.a=q.a.slice(0,120)}
+  if(H.cur&&r){const c=r[H.cur.c],q=c.q[H.cur.r];g.cur={cat:c.n.slice(0,40),v:H.cur.v,dd:H.cur.dd?1:0,rev:H.cur.rev?1:0,dp:H.cur.dp||null};if(H.cur.rev)g.cur.q=q.q.slice(0,500);if(H.ans)g.cur.a=qf(q.a).slice(0,130)}
   if(H.rd===3){const f=H.game.fin;g.fin={cat:f.cat.slice(0,60),st:H.fst};if(H.fst!=='cat')g.fin.q=f.q.slice(0,500);
-    if(H.fst==='done'){g.fin.a=f.a.slice(0,120);g.fin.fr=Object.keys(H.fbase||{}).map(p=>[p,(H.fj[p]||{}).a||'',(H.fj[p]||{}).w||0,H.fres[p]||0])}}
+    if(H.fst==='done'){g.fin.a=qf(f.a).slice(0,130);g.fin.fr=Object.keys(H.fbase||{}).map(p=>[p,(H.fj[p]||{}).a||'',(H.fj[p]||{}).w||0,H.fres[p]||0])}}
   return g}
 function sync(){LS.set('cb-host',H);renderHost();if(hRoom)hRoom.presence({r:'h',g:pub()}).catch(()=>{})}
 function onHostPeers(ch){
@@ -378,7 +379,7 @@ function renderHost(){
   const nmH=p=>esc(H.roster[p]?H.roster[p].n:'Player');
   if(H.ph==='over'){b=`<b>Game over.</b><button class="gold big" data-act="newgame">Play again with same players</button>`}
   else if(H.rd===3){const f=H.game.fin,elig=Object.entries(H.roster).filter(([,o])=>o.s>0);
-    b=`<div class="mut">Final round · ${esc(f.cat)}</div><div class="q">${esc(f.q)}</div><div class="a">Answer: ${esc(f.a)}</div>`;
+    b=`<div class="mut">Final round · ${esc(f.cat)}</div><div class="q">${esc(f.q)}</div><div class="a">Correct response: ${esc(qf(f.a))}</div>`;
     if(H.fst==='cat')b+=`<div>${elig.length?elig.map(([p])=>`${nmH(p)}: ${H.fj[p]&&H.fj[p].w!=null?'wager locked':'<span class="mut">waiting…</span>'}`).join('<br>'):'<span class="mut">No players have a positive score.</span>'}</div><button class="gold big" data-act="fclue">Reveal final clue</button>`;
     if(H.fst==='clue')b+=`<div>${elig.map(([p])=>`${nmH(p)}: ${H.fj[p]&&H.fj[p].a?'answered':'<span class="mut">writing…</span>'}`).join('<br>')}</div><button class="gold big" data-act="fjudge">Time's up: judge answers</button>`;
     if(H.fst==='judge'||H.fst==='done'){b+=Object.keys(H.fbase||{}).map(p=>{const e=H.fj[p]||{};return`<div style="display:grid;gap:4px;border-top:1px solid var(--line);padding-top:8px"><div><b>${nmH(p)}</b> wagered ${money(Math.min(e.w||0,H.fbase[p]))}</div><div>“${esc(e.a||'no answer')}”</div><div class="btns"><button class="${H.fres[p]===1?'grn':'ghost'}" data-act="fmark" data-p="${esc(p)}" data-v="1">Correct</button><button class="${H.fres[p]===-1?'red':'ghost'}" data-act="fmark" data-p="${esc(p)}" data-v="-1">Wrong</button></div></div>`}).join('');
@@ -388,7 +389,7 @@ function renderHost(){
   else if(H.ph==='dd'){const ids=Object.keys(H.roster),max=H.cur.dp&&H.roster[H.cur.dp]?Math.max(H.roster[H.cur.dp].s,V[H.rd][4]):V[H.rd][4];
     b=`<b>Daily Double!</b><div class="mut">${esc(r[H.cur.c].n)}</div>`+(ids.length?`<label>Player<select id="ddp">${ids.map(p=>`<option value="${esc(p)}" ${p===H.cur.dp?'selected':''}>${nmH(p)} (${money(H.roster[p].s)})</option>`).join('')}</select></label><label>Wager (up to ${money(max)})<input id="ddw" type="number" inputmode="numeric" min="0" max="${max}" value="${Math.min(max,1000)}"></label><button class="gold big" data-act="ddgo">Reveal clue</button>`:`<span class="mut">Waiting for a player to join.</span>`)}
   else if(H.ph==='clue'&&H.cur){const q=r[H.cur.c].q[H.cur.r];
-    b=`<div class="mut">${esc(r[H.cur.c].n)} · ${money(H.cur.v)}${H.cur.dd?' · Daily Double':''}</div><div class="q">${esc(q.q)}</div><div class="a">Answer: ${esc(q.a)}</div>`;
+    b=`<div class="mut">${esc(r[H.cur.c].n)} · ${money(H.cur.v)}${H.cur.dd?' · Daily Double':''}</div><div class="q">${esc(q.q)}</div><div class="a">Correct response: ${esc(qf(q.a))}</div>`;
     if(H.ans)b+=`<button class="gold big" data-act="board">Back to board<kbd>Enter</kbd></button>`;
     else if(H.win)b+=`<div style="font:700 24px Oswald,sans-serif;color:var(--gold)">${nmH(H.win)} buzzed in</div><div class="btns"><button class="grn big" data-act="right">Correct +${money(H.cur.v)}<kbd>C</kbd></button><button class="red big" data-act="wrong">Wrong −${money(H.cur.v)}<kbd>W</kbd></button></div>`;
     else if(H.open)b+=`<div style="color:var(--grn);font-weight:700">Buzzers are open…</div><div class="btns"><button class="ghost" data-act="close">Close buzzers</button><button class="ghost" data-act="reveal">Reveal answer</button></div>`;
@@ -421,8 +422,8 @@ async function startHost(resume){
 
 /* ---------- editor ---------- */
 function openEditor(){const G=H.game;let h='';
-  ['r1','r2'].forEach((k,ri)=>{h+=`<h3>Round ${ri+1}</h3><div class="egrid">`+G[k].map((c,ci)=>`<fieldset><input class="ecat" data-k="${k}" data-c="${ci}" value="${esc(c.n)}" aria-label="Category">`+c.q.map((q,qi)=>`<label>${money(V[ri+1][qi])}</label><textarea rows="2" data-k="${k}" data-c="${ci}" data-q="${qi}" data-f="q" aria-label="Clue">${esc(q.q)}</textarea><input data-k="${k}" data-c="${ci}" data-q="${qi}" data-f="a" value="${esc(q.a)}" placeholder="Correct response" aria-label="Answer">`).join('')+'</fieldset>').join('')+'</div>'});
-  h+=`<h3>Final round</h3><div class="egrid"><fieldset><label>Category</label><input id="efc" value="${esc(G.fin.cat)}"><label>Clue</label><textarea id="efq" rows="3">${esc(G.fin.q)}</textarea><label>Correct response</label><input id="efa" value="${esc(G.fin.a)}"></fieldset></div>`;
+  ['r1','r2'].forEach((k,ri)=>{h+=`<h3>Round ${ri+1}</h3><div class="egrid">`+G[k].map((c,ci)=>`<fieldset><input class="ecat" data-k="${k}" data-c="${ci}" value="${esc(c.n)}" aria-label="Category">`+c.q.map((q,qi)=>`<label>${money(V[ri+1][qi])}</label><textarea rows="2" data-k="${k}" data-c="${ci}" data-q="${qi}" data-f="q" aria-label="Clue">${esc(q.q)}</textarea><input data-k="${k}" data-c="${ci}" data-q="${qi}" data-f="a" value="${esc(q.a)}" placeholder="e.g. What is Japan?" aria-label="Correct response">`).join('')+'</fieldset>').join('')+'</div>'});
+  h+=`<h3>Final round</h3><div class="egrid"><fieldset><label>Category</label><input id="efc" value="${esc(G.fin.cat)}"><label>Clue</label><textarea id="efq" rows="3">${esc(G.fin.q)}</textarea><label>Correct response (as a question)</label><input id="efa" value="${esc(G.fin.a)}"></fieldset></div>`;
   $('#edbody').innerHTML=h;$('#edjson').value=JSON.stringify(G);$('#edMsg').textContent='';$('#editor').hidden=false}
 function readEditor(){const G=clone(H.game);
   $$('#edbody [data-k]').forEach(el=>{const c=G[el.dataset.k][+el.dataset.c];if(el.classList.contains('ecat'))c.n=el.value.trim()||'Category';else c.q[+el.dataset.q][el.dataset.f]=el.value.trim()});
@@ -488,7 +489,7 @@ function renderPlayer(msg){
     if(g.ph==='board'||!k)s=g.ctrl===P.pid?'You pick the next clue!':'Waiting for the next clue…';
     else if(k.dd&&!k.rev)s=k.dp===P.pid?'Daily Double! Tell the host your wager.':'Daily Double for '+nm(g,k.dp);
     else{cl.hidden=!k.q;cl.textContent=k.q||'';
-      if(k.a){s='Answer: '+k.a}
+      if(k.a){s=k.a}
       else if(g.win===P.pid){cls='won';txt='You!';s='You buzzed first. Answer now!'}
       else if(g.win){cls='out';s=nm(g,g.win)+' buzzed in'}
       else if(lk){cls='out';txt='Out';s='Locked out on this clue'}
@@ -509,7 +510,8 @@ $('#pexit').onclick=()=>{P.room&&P.room.leave().catch(()=>{});P.room=null;show('
 
 /* ---------- theme → board, written by Claude ---------- */
 let GEN=false;
-fetch('/api/config').then(r=>r.json()).then(c=>{GEN=!!c.gen;if(!GEN){$('#hTheme').closest('label').hidden=true;$('#edgen').hidden=true}}).catch(()=>{});
+const NOKEY='Theme boards need an Anthropic API key on your server. In Render, open your service, then Environment, and add ANTHROPIC_API_KEY (see the README).';
+fetch('/api/config').then(r=>r.json()).then(c=>{GEN=!!c.gen}).catch(()=>{});
 function parseGame(t){const s=t.indexOf('{'),e=t.lastIndexOf('}');if(s<0||e<s)return null;try{const G=JSON.parse(t.slice(s,e+1));
   const fix=r=>r.map(c=>({n:String(c.n||'Category').slice(0,40),q:c.q.slice(0,5).map(x=>({q:String(x.q||'').slice(0,400),a:String(x.a||'').slice(0,120)}))}));
   const out={r1:fix(G.r1),r2:fix(G.r2),fin:{cat:String(G.fin.cat||'Final').slice(0,60),q:String(G.fin.q||'').slice(0,400),a:String(G.fin.a||'').slice(0,120)}};
@@ -523,11 +525,12 @@ async function genBoard(theme,onP){let n=0;const iv=setInterval(()=>onP&&onP(++n
 let genBusy=false;
 async function hostWithTheme(){const th=$('#hTheme').value.trim();
   if(!th){startHost(false);return}
+  if(!GEN){const st=$('#hGen');st.hidden=false;st.textContent=NOKEY+' Or clear the theme to play the built-in board.';return}
   if(genBusy)return;genBusy=true;audio();const st=$('#hGen'),b=$('#bHost');st.hidden=false;b.disabled=true;st.textContent='Writing your board…';
   try{const G=await genBoard(th,n=>{st.textContent=`Writing your board… ${n}s (usually under a minute)`});G.theme=th;LS.set('cb-game',G);st.hidden=true;startHost(false)}
   catch(e){st.textContent=e.message+' Clear the theme to start with the current clues.'}
   finally{genBusy=false;b.disabled=false}}
-$('#edGen').onclick=async()=>{const th=$('#edTheme').value.trim();if(!th||genBusy){$('#edMsg').textContent='Type a theme first.';return}
+$('#edGen').onclick=async()=>{const th=$('#edTheme').value.trim();if(!GEN){alertEd(NOKEY);return}if(!th||genBusy){alertEd('Type a theme first.');return}
   genBusy=true;const b=$('#edGen');b.disabled=true;b.textContent='Writing…';
   try{const G=await genBoard(th,n=>{b.textContent=`Writing… ${n}s`});G.theme=th;applyGame(G);openEditor();$('#edTheme').value=th}
   catch(e){alertEd(e.message)}finally{genBusy=false;b.disabled=false;b.textContent='Write board from theme'}};

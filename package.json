@@ -1,0 +1,16 @@
+{
+  "name": "clue-board",
+  "version": "1.0.0",
+  "description": "Quiz-show game with phone buzzers, a host console and a TV board",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "license": "MIT"
+}

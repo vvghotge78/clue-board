@@ -120,6 +120,22 @@ kbd{font:12px Inter,sans-serif;background:rgba(0,0,0,.35);border-radius:4px;padd
 .foot{display:flex;gap:8px;flex-wrap:wrap}.foot button{flex:1 1 auto;font-size:14px;min-height:40px;padding:8px 10px}
 .status{font-size:14px;color:var(--gold);min-height:1em}
 .ctrlline{margin:8px 0 0;text-align:center;color:var(--mut)}
+.picklist{display:none;gap:10px}
+.prow{display:grid;gap:4px}
+.pcat{font:600 14px/1.2 Oswald,sans-serif;text-transform:uppercase;color:var(--mut)}
+.pvals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.pv{background:var(--blue);color:var(--gold);font:700 18px Oswald,sans-serif;padding:0;min-height:46px;border-radius:6px}
+.pv:disabled{background:#0b1255;opacity:1}
+#host.compact{padding:8px}
+#host.compact .hwrap{grid-template-columns:minmax(0,1fr)}
+#host.compact .hwrap>div:first-child{display:none}
+#host.compact .picklist{display:grid}
+#host.compact .panel{padding:12px;gap:12px}
+#host.compact .code b{font-size:32px}
+#host.compact .box .q{font-size:19px}
+#host.compact .box .a{font-size:18px}
+#host.compact kbd{display:none}
+#host.compact .status:empty{display:none}
 </style>
 <section id="host" class="view host" hidden>
   <div class="hwrap">
@@ -137,6 +153,7 @@ kbd{font:12px Inter,sans-serif;background:rgba(0,0,0,.35);border-radius:4px;padd
         <button class="ghost" data-act="edit">Edit clues</button>
         <button class="ghost" data-act="next">Skip to next round</button>
         <button class="ghost" data-act="newgame">New game</button>
+        <button class="ghost" data-act="view" id="hview">Show full board</button>
         <button class="ghost" data-act="exit">Exit</button>
       </div>
     </aside>
@@ -365,6 +382,8 @@ const A={
   fdone(){H.fst='done';sync()},
   over(){H.ph='over';sync()},
   newgame(){H=freshGame(H);sync()},
+  pickb(b){A.pick(+b.dataset.i)},
+  view(){setCompact(!$('#host').classList.contains('compact'),true)},
   edit(){openEditor()},
   exit(){hRoom&&hRoom.leave().catch(()=>{});hRoom=null;show('home');initHome()},
   del(b){const p=b.dataset.p;delete H.roster[p];sync()}
@@ -384,7 +403,7 @@ function renderHost(){
     if(H.fst==='clue')b+=`<div>${elig.map(([p])=>`${nmH(p)}: ${H.fj[p]&&H.fj[p].a?'answered':'<span class="mut">writing…</span>'}`).join('<br>')}</div><button class="gold big" data-act="fjudge">Time's up: judge answers</button>`;
     if(H.fst==='judge'||H.fst==='done'){b+=Object.keys(H.fbase||{}).map(p=>{const e=H.fj[p]||{};return`<div style="display:grid;gap:4px;border-top:1px solid var(--line);padding-top:8px"><div><b>${nmH(p)}</b> wagered ${money(Math.min(e.w||0,H.fbase[p]))}</div><div>“${esc(e.a||'no answer')}”</div><div class="btns"><button class="${H.fres[p]===1?'grn':'ghost'}" data-act="fmark" data-p="${esc(p)}" data-v="1">Correct</button><button class="${H.fres[p]===-1?'red':'ghost'}" data-act="fmark" data-p="${esc(p)}" data-v="-1">Wrong</button></div></div>`}).join('');
       b+=H.fst==='judge'?`<button class="gold big" data-act="fdone">Reveal results</button>`:`<button class="gold big" data-act="over">Show final standings</button>`}}
-  else if(H.ph==='board'){b=`<div>${H.ctrl&&H.roster[H.ctrl]?`<b>${nmH(H.ctrl)}</b> picks the next clue.`:'Click any value on the board to show a clue.'}</div><div class="mut" style="font-size:14px">Round ${H.rd} · ${H.used[H.rd].filter(x=>!x).length} clues left</div>`;
+  else if(H.ph==='board'){b=`<div>${H.ctrl&&H.roster[H.ctrl]?`<b>${nmH(H.ctrl)}</b> picks the next clue.`:'Pick a clue to show it on the TV.'}</div>`+(roundDone()?'':`<div class="picklist">${r.map((c,ci)=>`<div class="prow"><div class="pcat">${esc(c.n)}</div><div class="pvals">${V[H.rd].map((v,ri)=>{const i=ci*5+ri,u=H.used[H.rd][i];return`<button class="pv" data-act="pickb" data-i="${i}" ${u?'disabled':''} aria-label="${esc(c.n)} ${v}">${u?'':v}</button>`}).join('')}</div></div>`).join('')}</div>`)+`<div class="mut" style="font-size:14px">Round ${H.rd} · ${H.used[H.rd].filter(x=>!x).length} clues left</div>`;
     if(roundDone())b+=`<button class="gold big" data-act="next">${H.rd===1?'Start round 2 (double values)':'Go to the final round'}</button>`}
   else if(H.ph==='dd'){const ids=Object.keys(H.roster),max=H.cur.dp&&H.roster[H.cur.dp]?Math.max(H.roster[H.cur.dp].s,V[H.rd][4]):V[H.rd][4];
     b=`<b>Daily Double!</b><div class="mut">${esc(r[H.cur.c].n)}</div>`+(ids.length?`<label>Player<select id="ddp">${ids.map(p=>`<option value="${esc(p)}" ${p===H.cur.dp?'selected':''}>${nmH(p)} (${money(H.roster[p].s)})</option>`).join('')}</select></label><label>Wager (up to ${money(max)})<input id="ddw" type="number" inputmode="numeric" min="0" max="${max}" value="${Math.min(max,1000)}"></label><button class="gold big" data-act="ddgo">Reveal clue</button>`:`<span class="mut">Waiting for a player to join.</span>`)}
@@ -410,9 +429,14 @@ document.addEventListener('keydown',e=>{if($('#host').hidden||!$('#editor').hidd
   if(k===' '){e.preventDefault();if(H.ph==='clue'&&!H.win&&!H.ans&&!H.open)A.open()}
   else if(k==='c'&&H.win&&!H.ans)A.right();else if(k==='w'&&H.win&&!H.ans)A.wrong();
   else if(k==='enter'&&H.ans)A.board()});
+function setCompact(on,save){$('#host').classList.toggle('compact',on);$('#hview').textContent=on?'Show full board':'Simple phone view';if(save)LS.set('cb-view',on?'c':'f')}
+let wantWake=false,wl=null;
+async function wake(){wantWake=true;try{if('wakeLock' in navigator&&document.visibilityState==='visible')wl=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(wantWake&&document.visibilityState==='visible')wake()});
 async function startHost(resume){
   audio();const saved=LS.get('cb-host',null);
   H=resume&&saved&&saved.code&&validGame(saved.game)?saved:freshGame(null);
+  const v=LS.get('cb-view','');setCompact(v?v==='c':matchMedia('(max-width:760px)').matches,false);wake();
   show('host');$('#hconn').textContent='Connecting…';sync();
   hRoom=await joinRoom(H.code);
   if(!hRoom){$('#hconn').textContent=NOCONN;return}
@@ -440,7 +464,7 @@ function hostOf(peers){const hs=peers.filter(p=>p.presence&&p.presence.r==='h'&&
 
 /* ---------- display ---------- */
 let D={room:null,g:null,wk:'',ok:-1};
-async function startDisplay(code){show('disp');$('#dcode').textContent=code;$('#durl').textContent=location.host;$('#dconn').textContent='Connecting…';renderDisp();
+async function startDisplay(code){wake();show('disp');$('#dcode').textContent=code;$('#durl').textContent=location.host;$('#dconn').textContent='Connecting…';renderDisp();
   D.room=await joinRoom(code);if(!D.room){$('#dconn').textContent=NOCONN;return}
   D.room.presence({r:'d'}).catch(()=>{});
   D.room.onConnection(c=>{$('#dconn').textContent=c?'':'Reconnecting…'});
@@ -455,7 +479,7 @@ $('#dexit').onclick=()=>{D.room&&D.room.leave().catch(()=>{});D.room=null;show('
 let P={room:null,g:null,pid:'',n:'',code:'',myBz:-1,t0:0,seen:-1,early:0,wk:'',fk:null,fw:null,fa:''};
 function pidGet(){let p=LS.get('cb-pid','');if(!p){p='p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);LS.set('cb-pid',p)}return p}
 async function startPlayer(code,name){
-  P.pid=pidGet();P.n=name;P.code=code;P.g=null;P.myBz=-1;show('play');$('#pname').textContent=name;$('#pcode').textContent=code;renderPlayer('Connecting…');
+  wake();P.pid=pidGet();P.n=name;P.code=code;P.g=null;P.myBz=-1;show('play');$('#pname').textContent=name;$('#pcode').textContent=code;renderPlayer('Connecting…');
   P.room=await joinRoom(code);if(!P.room){renderPlayer(NOCONN);return}
   P.room.presence({r:'p',pid:P.pid,n:name,buzz:null,rt:0}).catch(()=>{});
   P.room.onPeers(ch=>{const g=hostOf(ch.peers);
